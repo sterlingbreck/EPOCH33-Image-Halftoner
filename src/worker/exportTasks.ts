@@ -1,5 +1,6 @@
 import type { HalftoneParams, SourceImage } from '../engine/types'
 import { outputPx } from '../engine/params'
+import type { ColorTables } from '../engine/tone'
 import { renderRaster } from '../engine/renderRaster'
 import { countSvgElements, renderSvg } from '../engine/renderSvg'
 import { BandedPngEncoder, splicePhys } from '../engine/png'
@@ -21,19 +22,20 @@ export async function runExport(
   sat: Float64Array,
   cancelledIds: Set<number>,
   post: Post,
+  colorSat?: ColorTables | null,
 ): Promise<void> {
   switch (msg.type) {
     case 'count-svg':
       post({ type: 'svg-count', id: msg.id, count: countSvgElements(msg.params, source, sat) })
       return
     case 'export-svg': {
-      const text = renderSvg(msg.params, source, sat)
+      const text = renderSvg(msg.params, source, sat, colorSat)
       if (cancelledIds.delete(msg.id)) return post({ type: 'cancelled', id: msg.id })
       post({ type: 'export-done', id: msg.id, blob: new Blob([text], { type: 'image/svg+xml' }) })
       return
     }
     case 'export-png':
-      return exportPng(msg.id, msg.params, source, sat, cancelledIds, post)
+      return exportPng(msg.id, msg.params, source, sat, cancelledIds, post, colorSat)
   }
 }
 
@@ -44,13 +46,14 @@ async function exportPng(
   sat: Float64Array,
   cancelledIds: Set<number>,
   post: Post,
+  colorSat?: ColorTables | null,
 ): Promise<void> {
   const { w: outW, h: outH } = outputPx(params)
 
   if (outW * outH <= FAST_PATH_MAX_PIXELS) {
     const canvas = new OffscreenCanvas(outW, outH)
     const ctx = canvas.getContext('2d', { willReadFrequently: !params.antiAlias })!
-    renderRaster(ctx, params, source, sat, { scale: 1 })
+    renderRaster(ctx, params, source, sat, { scale: 1 }, colorSat)
     post({ type: 'progress', id, pct: 0.7 })
     await macrotask()
     if (cancelledIds.delete(id)) return post({ type: 'cancelled', id })
@@ -68,7 +71,7 @@ async function exportPng(
 
   for (let y = 0; y < outH; y += BAND_HEIGHT) {
     const h = Math.min(BAND_HEIGHT, outH - y)
-    renderRaster(ctx, params, source, sat, { scale: 1, clip: { x: 0, y, w: outW, h } })
+    renderRaster(ctx, params, source, sat, { scale: 1, clip: { x: 0, y, w: outW, h } }, colorSat)
     const rgba = ctx.getImageData(0, 0, outW, h).data
     await encoder.addBand(rgba, h)
     post({ type: 'progress', id, pct: (y + h) / outH })

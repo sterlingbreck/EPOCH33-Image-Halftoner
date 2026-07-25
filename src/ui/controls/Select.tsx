@@ -2,13 +2,15 @@ interface SelectProps<T extends string | number> {
   label: string
   value: T
   options: readonly { value: T; label: string }[]
+  hint?: string
   onChange: (value: T) => void
 }
 
-export function Select<T extends string | number>({ label, value, options, onChange }: SelectProps<T>) {
+export function Select<T extends string | number>({ label, value, options, hint, onChange }: SelectProps<T>) {
   return (
     <label className="block text-sm">
       <span className="mb-1 block text-ink">{label}</span>
+      {hint && <span className="mb-1 block text-[11px] text-ink/50">{hint}</span>}
       <select
         value={value}
         onChange={(e) => {

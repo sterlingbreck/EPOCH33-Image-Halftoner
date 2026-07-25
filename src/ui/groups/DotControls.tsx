@@ -1,4 +1,4 @@
-import type { DotShape, HalftoneParams } from '../../engine/types'
+import type { ColorMode, DotShape, HalftoneParams } from '../../engine/types'
 import { Group } from './Group'
 import { ColorInput } from '../controls/ColorInput'
 import { Select } from '../controls/Select'
@@ -18,14 +18,28 @@ const SHAPE_OPTIONS: { value: DotShape; label: string }[] = [
   { value: 'line', label: 'Line' },
 ]
 
+const COLOR_MODE_OPTIONS: { value: ColorMode; label: string }[] = [
+  { value: 'color', label: 'Color' },
+  { value: 'grayscale', label: 'Grayscale (single ink)' },
+]
+
 export function DotControls({ params, update }: Props) {
   return (
     <Group title="Dots">
       <Select label="Dot shape" value={params.shape} options={SHAPE_OPTIONS} onChange={(shape) => update({ shape })} />
-      <ColorInput label="Ink color" value={params.inkColor} onChange={(inkColor) => update({ inkColor })} />
+      <Select
+        label="Color mode"
+        value={params.colorMode}
+        options={COLOR_MODE_OPTIONS}
+        hint="Color tints each dot with its cell's average image color"
+        onChange={(colorMode) => update({ colorMode })}
+      />
+      {params.colorMode === 'grayscale' && (
+        <ColorInput label="Ink color" value={params.inkColor} onChange={(inkColor) => update({ inkColor })} />
+      )}
       <Toggle
         label="Invert (negative)"
-        hint="For white-ink-on-dark-garment workflows"
+        hint="Flips dot size only; for white-ink-on-dark-garment workflows"
         checked={params.invert}
         onChange={(invert) => update({ invert })}
       />
