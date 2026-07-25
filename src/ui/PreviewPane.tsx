@@ -1,8 +1,12 @@
 import { useRef, useState } from 'react'
 import { cellSizePx } from '../engine/params'
 import type { HalftoneApi } from '../hooks/useHalftone'
+import { Pill } from './controls/Pill'
 
 export type Backdrop = { kind: 'checker' } | { kind: 'garment'; color: string }
+
+/** Pointer travel past this reads as a pan, not a click. */
+const DRAG_SLOP_PX = 4
 
 interface PreviewPaneProps {
   canvasRef: React.RefObject<HTMLCanvasElement | null>
@@ -12,17 +16,28 @@ interface PreviewPaneProps {
 }
 
 export function PreviewPane({ canvasRef, stageRef, api, backdrop }: PreviewPaneProps) {
-  const { image, params, stats, fitScale, out, dpr, zoom, toggleZoom, clip, pan } = api
+  const { image, params, stats, fitScale, out, zoom, viewScale, magFactor } = api
+  const { toggleZoom, zoomToPoint, resetZoom, clip, pan } = api
   const [comparing, setComparing] = useState(false)
   const [showRuler, setShowRuler] = useState(false)
-  const dragRef = useRef<{ x: number; y: number } | null>(null)
+  const dragRef = useRef<{ x: number; y: number; moved: boolean } | null>(null)
 
   if (!image) return null
 
   const actual = zoom === 'actual'
-  const cssW = actual && clip ? clip.w / dpr : out.w * fitScale
-  const cssH = actual && clip ? clip.h / dpr : out.h * fitScale
+  const fit = zoom === 'fit'
+  const cssW = clip ? clip.w * viewScale : out.w * fitScale
+  const cssH = clip ? clip.h * viewScale : out.h * fitScale
   const angleRad = (params.angleDeg * Math.PI) / 180
+
+  /** Output-pixel coordinate under a pointer event on the artwork box. */
+  const outputPointAt = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    return {
+      x: (clip?.x ?? 0) + (e.clientX - rect.left) / viewScale,
+      y: (clip?.y ?? 0) + (e.clientY - rect.top) / viewScale,
+    }
+  }
 
   return (
     <section className="flex min-h-0 flex-1 flex-col bg-stage">
@@ -32,7 +47,7 @@ export function PreviewPane({ canvasRef, stageRef, api, backdrop }: PreviewPaneP
       >
         <div
           className={`relative ${backdrop.kind === 'checker' ? 'checkerboard' : ''} ${
-            actual ? 'cursor-grab active:cursor-grabbing' : ''
+            fit ? 'cursor-zoom-in' : 'cursor-zoom-out active:cursor-grabbing'
           }`}
           style={{
             width: cssW,
@@ -40,16 +55,32 @@ export function PreviewPane({ canvasRef, stageRef, api, backdrop }: PreviewPaneP
             backgroundColor: backdrop.kind === 'garment' ? backdrop.color : undefined,
           }}
           onPointerDown={(e) => {
-            if (!actual) return
-            dragRef.current = { x: e.clientX, y: e.clientY }
-            e.currentTarget.setPointerCapture(e.pointerId)
+            dragRef.current = { x: e.clientX, y: e.clientY, moved: false }
+            if (!fit) e.currentTarget.setPointerCapture(e.pointerId)
           }}
           onPointerMove={(e) => {
-            if (!actual || !dragRef.current) return
-            pan(dragRef.current.x - e.clientX, dragRef.current.y - e.clientY)
-            dragRef.current = { x: e.clientX, y: e.clientY }
+            const d = dragRef.current
+            if (!d) return
+            if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > DRAG_SLOP_PX) d.moved = true
+            if (fit) return
+            pan(d.x - e.clientX, d.y - e.clientY)
+            d.x = e.clientX
+            d.y = e.clientY
           }}
-          onPointerUp={() => (dragRef.current = null)}
+          onPointerUp={(e) => {
+            const d = dragRef.current
+            dragRef.current = null
+            // Pointer capture means every pan drag also ends in a click here,
+            // so only an un-dragged press counts as a zoom.
+            if (!d || d.moved) return
+            if (fit) {
+              const p = outputPointAt(e)
+              zoomToPoint(p.x, p.y)
+            } else {
+              resetZoom()
+            }
+          }}
+          onPointerCancel={() => (dragRef.current = null)}
         >
           <canvas
             ref={canvasRef}
@@ -65,7 +96,7 @@ export function PreviewPane({ canvasRef, stageRef, api, backdrop }: PreviewPaneP
           )}
           {showRuler && !comparing && (
             <svg
-              className="pointer-events-none absolute inset-0 h-full w-full"
+              className="pointer-events-none absolute inset-0 h-full w-full text-accent"
               viewBox={`0 0 ${cssW} ${cssH}`}
               aria-hidden="true"
             >
@@ -81,7 +112,7 @@ export function PreviewPane({ canvasRef, stageRef, api, backdrop }: PreviewPaneP
                     y1={cy - (len / 2) * Math.sin(angleRad)}
                     x2={cx + (len / 2) * Math.cos(angleRad)}
                     y2={cy + (len / 2) * Math.sin(angleRad)}
-                    stroke="#f6821f"
+                    stroke="currentColor"
                     strokeWidth={k === 0 ? 1.5 : 0.75}
                     opacity={k === 0 ? 0.9 : 0.5}
                   />
@@ -90,9 +121,9 @@ export function PreviewPane({ canvasRef, stageRef, api, backdrop }: PreviewPaneP
             </svg>
           )}
           {params.mirror && !comparing && (
-            <span className="absolute top-2 left-2 rounded-sm bg-accent px-1.5 py-0.5 text-[10px] font-bold tracking-widest text-white uppercase">
+            <Pill tone="accent" className="absolute top-2 left-2 bg-stage/70">
               Mirrored
-            </span>
+            </Pill>
           )}
         </div>
 
@@ -123,20 +154,25 @@ export function PreviewPane({ canvasRef, stageRef, api, backdrop }: PreviewPaneP
           </button>
         </div>
 
-        {actual && (
-          <span className="absolute top-3 left-3 rounded-sm bg-stage/80 px-2 py-1 text-[10px] tracking-widest text-white/70 uppercase">
-            100% — drag to pan
-          </span>
+        {!fit && (
+          <Pill tone="accent" className="absolute top-3 left-3 bg-stage/80">
+            {actual ? '100% — drag to pan' : `${magFactor * 100}% — click to zoom out · drag to pan`}
+          </Pill>
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-stage-edge px-4 py-2 text-[11px] text-white/50">
-        <span>
-          {params.widthIn}×{params.heightIn} in · {params.dpi} DPI · cell{' '}
-          {cellSizePx(params).toFixed(1)} px
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stage-edge px-4 py-2.5">
+        <span className="flex flex-wrap gap-1.5">
+          <Pill>
+            {params.widthIn}×{params.heightIn} in
+          </Pill>
+          <Pill>{params.dpi} DPI</Pill>
+          <Pill>{params.lpi} LPI</Pill>
+          <Pill>{params.angleDeg}°</Pill>
+          <Pill>cell {cellSizePx(params).toFixed(1)} px</Pill>
         </span>
         {stats && (
-          <span className="tabular-nums">
+          <span className="text-[11px] tracking-widest text-muted tabular-nums uppercase">
             {stats.drawn.toLocaleString()} dots · {Math.round(stats.ms)} ms
           </span>
         )}

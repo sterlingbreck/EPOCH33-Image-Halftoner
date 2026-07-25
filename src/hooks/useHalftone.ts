@@ -9,6 +9,14 @@ import {
   parseParams,
   serializeParams,
 } from '../engine/params'
+import {
+  MAG_FACTOR,
+  centerOffset,
+  viewScaleFor,
+  viewportClip,
+  viewportSize,
+  type ZoomMode,
+} from '../engine/viewport'
 import { HalftoneWorkerClient } from '../worker/workerClient'
 
 export interface LoadedImage {
@@ -20,7 +28,7 @@ export interface LoadedImage {
   url: string
 }
 
-export type ZoomMode = 'fit' | 'actual'
+export type { ZoomMode }
 
 const PREVIEW_DEBOUNCE_MS = 100
 const HASH_DEBOUNCE_MS = 300
@@ -52,29 +60,30 @@ export function useHalftone(
     return () => ro.disconnect()
   }, [stageRef, image])
 
-  const out = outputPx(params)
+  // Memoized so the clip below has a stable dependency
+  const out = useMemo(() => outputPx(params), [params])
   const pad = 48 // stage padding
   const fitScale = Math.min((stageSize.w - pad) / out.w, (stageSize.h - pad) / out.h, 1)
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
-  // Inspector viewport: true output pixels, one canvas px per output px
-  const clip = useMemo(() => {
-    if (zoom !== 'actual') return undefined
-    const w = Math.min(out.w, Math.round(stageSize.w * dpr))
-    const h = Math.min(out.h, Math.round(stageSize.h * dpr))
-    const x = Math.max(0, Math.min(out.w - w, Math.round(offset.x)))
-    const y = Math.max(0, Math.min(out.h - h, Math.round(offset.y)))
-    return { x, y, w, h }
-  }, [zoom, out.w, out.h, stageSize, dpr, offset])
+  // CSS px per output px — the only thing the three zoom modes differ by
+  const viewScale = viewScaleFor(zoom, fitScale, dpr)
 
-  // Fit mode: fit × devicePixelRatio, with 2× supersampling when cells get
-  // small enough to alias against the pixel grid (moiré guard).
+  // Region of the artwork on screen; undefined in fit mode (whole artwork)
+  const clip = useMemo(
+    () => viewportClip(zoom, out, stageSize, viewScale, offset),
+    [zoom, out, stageSize, viewScale, offset],
+  )
+
+  // viewScale × devicePixelRatio, with 2× supersampling when cells get small
+  // enough to alias against the pixel grid (moiré guard). `actual` stays at
+  // exactly 1 so its 1:1 `pixelated` rendering is truly pixel-for-pixel.
   const renderScale = useMemo(() => {
     if (zoom === 'actual') return 1
-    const cellOnScreen = cellSizePx(params) * fitScale * dpr
+    const cellOnScreen = cellSizePx(params) * viewScale * dpr
     const supersample = cellOnScreen < 2.5 && cellOnScreen > 0 ? 2 : 1
-    return fitScale * dpr * supersample
-  }, [zoom, params, fitScale, dpr])
+    return viewScale * dpr * supersample
+  }, [zoom, params, viewScale, dpr])
 
   // Blit worker bitmaps into the visible canvas
   useEffect(() => {
@@ -136,27 +145,34 @@ export function useHalftone(
 
   const reset = useCallback(() => setParams(DEFAULT_PARAMS), [])
 
-  // Refs so toggleZoom stays stable without stale closures
-  const paramsRef = useRef(params)
-  paramsRef.current = params
-  const stageRef2 = useRef(stageSize)
-  stageRef2.current = stageSize
+  // Refs so the zoom callbacks stay stable without stale closures
+  const viewRef = useRef({ out, stageSize, fitScale, dpr })
+  viewRef.current = { out, stageSize, fitScale, dpr }
 
+  /**
+   * Button zoom: `actual` → `fit`, anything else → `actual` centred on the
+   * artwork. Still the way out of `mag` via the button.
+   *
+   * The offset is computed outside the `setZoom` updater on purpose — updaters
+   * run twice under StrictMode, and a setState inside one must not be relied on.
+   */
   const toggleZoom = useCallback(() => {
-    setZoom((z) => {
-      if (z === 'fit') {
-        // Center the inspector viewport on the artwork
-        const { w, h } = outputPx(paramsRef.current)
-        const d = Math.min(window.devicePixelRatio || 1, 2)
-        setOffset({
-          x: Math.max(0, (w - stageRef2.current.w * d) / 2),
-          y: Math.max(0, (h - stageRef2.current.h * d) / 2),
-        })
-        return 'actual'
-      }
-      return 'fit'
-    })
+    const v = viewRef.current
+    if (zoom === 'actual') return setZoom('fit')
+    const size = viewportSize(v.out, v.stageSize, viewScaleFor('actual', v.fitScale, v.dpr))
+    setOffset(centerOffset({ x: v.out.w / 2, y: v.out.h / 2 }, size))
+    setZoom('actual')
+  }, [zoom])
+
+  /** Click zoom: magnify to MAG_FACTOR× the fitted view, centred on a point. */
+  const zoomToPoint = useCallback((outX: number, outY: number) => {
+    const v = viewRef.current
+    const size = viewportSize(v.out, v.stageSize, viewScaleFor('mag', v.fitScale, v.dpr))
+    setOffset(centerOffset({ x: outX, y: outY }, size))
+    setZoom('mag')
   }, [])
+
+  const resetZoom = useCallback(() => setZoom('fit'), [])
 
   const pan = useCallback(
     (dx: number, dy: number) => {
@@ -178,7 +194,11 @@ export function useHalftone(
     out,
     dpr,
     zoom,
+    viewScale,
+    magFactor: MAG_FACTOR,
     toggleZoom,
+    zoomToPoint,
+    resetZoom,
     clip,
     pan,
   }

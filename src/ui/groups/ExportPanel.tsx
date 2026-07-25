@@ -96,7 +96,7 @@ export function ExportPanel({ api, params, image, update, backdrop, setBackdrop 
           type="button"
           disabled={busy !== null}
           onClick={() => run('png')}
-          className="w-full rounded-card bg-accent px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className="w-full rounded-card bg-accent px-3 py-2 text-sm font-semibold text-canvas transition-colors hover:bg-accent-hover disabled:opacity-50"
         >
           {busy === 'png' ? `Exporting… ${Math.round(progress * 100)}%` : 'Export PNG'}
         </button>
@@ -104,7 +104,7 @@ export function ExportPanel({ api, params, image, update, backdrop, setBackdrop 
           type="button"
           disabled={busy !== null}
           onClick={() => run('svg')}
-          className="w-full rounded-card border border-edge bg-white px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/50 disabled:opacity-50"
+          className="w-full rounded-card border border-edge bg-surface px-3 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent/50 disabled:opacity-50"
         >
           {busy === 'svg' ? 'Generating SVG…' : 'Export SVG'}
         </button>
@@ -116,7 +116,7 @@ export function ExportPanel({ api, params, image, update, backdrop, setBackdrop 
             />
           </div>
         )}
-        {error && <p className="text-xs text-red-600">{error}</p>}
+        {error && <p className="text-xs text-red-400">{error}</p>}
         <p className="text-[11px] text-ink/50">
           PNG exports at {params.dpi} DPI with a transparent background.
           {params.colorMode === 'color' && ' Color mode writes a single composite — not separations.'}

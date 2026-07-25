@@ -22,14 +22,14 @@ function DotRamp() {
           cx={16 + c * 24 + (r % 2) * 12}
           cy={14 + r * 24}
           r={radius}
-          fill="#f6821f"
+          fill="currentColor"
           opacity={0.35 + t * 0.65}
         />,
       )
     }
   }
   return (
-    <svg viewBox="0 0 296 120" className="mx-auto mb-6 w-64" aria-hidden="true">
+    <svg viewBox="0 0 296 120" className="mx-auto mb-6 w-64 text-accent" aria-hidden="true">
       {dots}
     </svg>
   )
@@ -78,16 +78,16 @@ export function Dropzone({ onFile }: DropzoneProps) {
         accept(e.dataTransfer.files[0])
       }}
       className={`m-auto max-w-lg cursor-pointer rounded-card border-2 border-dashed p-10 text-center transition-colors ${
-        dragging ? 'border-accent bg-accent/5' : 'border-edge bg-white hover:border-accent/50'
+        dragging ? 'border-accent bg-accent/5' : 'border-edge bg-surface hover:border-accent/50'
       }`}
     >
       <DotRamp />
-      <p className="text-lg font-bold tracking-tight text-heading">Drop an image to start</p>
-      <p className="mt-1 text-sm text-ink/60">
+      <p className="font-serif text-2xl tracking-tight text-heading">Drop an image to start</p>
+      <p className="mt-2 text-sm text-ink/60">
         or click to browse, or paste from the clipboard. JPEG, PNG, or WebP.
       </p>
-      <p className="mt-4 text-xs text-ink/45">
-        Processing runs entirely in your browser — images never leave your device.
+      <p className="mt-5 text-[11px] tracking-[0.15em] text-muted uppercase">
+        Images never leave your device
       </p>
       <input
         ref={inputRef}

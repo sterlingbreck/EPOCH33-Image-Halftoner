@@ -1,21 +1,34 @@
 @import "tailwindcss";
 
 @theme {
-  /* Cloudflare-careers-inspired palette */
-  --color-ink: #36393a;          /* body text */
-  --color-heading: #222222;      /* headings, near-navy charcoal */
-  --color-accent: #f6821f;       /* Cloudflare orange */
-  --color-accent-hover: #d96a0f;
-  --color-gold: #fbad41;         /* gradient partner for accent */
-  --color-panel: #f8f8f7;        /* warm-gray control panel */
-  --color-edge: #e5e5e3;         /* neutral borders */
-  --color-stage: #1d1f20;        /* dark preview surround */
-  --color-stage-edge: #33383a;
+  /* Dark palette drawn from nyk-nyc.com: near-black surfaces, warm grey, orange */
+  --color-canvas: #0d0d0d;         /* page: header, main */
+  --color-panel: #121212;        /* control column */
+  --color-surface: #171717;      /* cards */
+  --color-surface-2: #1f1f1f;    /* inputs, insets */
+  --color-stage: #070707;        /* preview surround — darkest, so artwork reads */
+  --color-stage-edge: #232323;
+  --color-edge: #292929;         /* borders */
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
+  --color-ink: #f2efec;          /* primary text; /60 and /40 are the secondary tiers */
+  --color-heading: #ffffff;
+  --color-muted: #aca8a8;        /* portfolio grey — micro-labels, hints */
 
-  --radius-card: 6px;
+  --color-accent: #f76b0c;       /* portfolio orange */
+  --color-accent-hover: #ff8a3d; /* brighten on hover — this is a dark UI */
+  --color-gold: #fbad41;
+
+  --font-sans: "DM Sans Variable", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
+
+  --radius-card: 10px;
+  --radius-pill: 999px;
+}
+
+/* Native selects, color pickers and scrollbars render light without this */
+:root {
+  color-scheme: dark;
 }
 
 html,
@@ -25,19 +38,23 @@ body,
 }
 
 body {
-  @apply bg-white text-ink font-sans antialiased;
+  @apply bg-canvas text-ink font-sans antialiased;
 }
 
-/* Checkerboard backdrop for transparent preview */
+/*
+ * Checkerboard backdrop for transparent preview. Stays mid-grey on purpose:
+ * dark enough not to glare against the near-black stage, light enough that
+ * both black and white ink dots stay visible on it.
+ */
 .checkerboard {
   background-image:
-    linear-gradient(45deg, #4a4f52 25%, transparent 25%),
-    linear-gradient(-45deg, #4a4f52 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #4a4f52 75%),
-    linear-gradient(-45deg, transparent 75%, #4a4f52 75%);
+    linear-gradient(45deg, #33383b 25%, transparent 25%),
+    linear-gradient(-45deg, #33383b 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #33383b 75%),
+    linear-gradient(-45deg, transparent 75%, #33383b 75%);
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
-  background-color: #5c6165;
+  background-color: #42474a;
 }
 
 /* Orange slider styling (WebKit + Firefox) */

@@ -28,7 +28,7 @@ export function PresetsBar({ params, apply }: Props) {
           }
         }}
         aria-label="Preset"
-        className="min-w-0 flex-1 rounded-card border border-edge bg-white px-2 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
+        className="min-w-0 flex-1 rounded-card border border-edge bg-surface-2 px-2 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
       >
         <option value="">Presets…</option>
         {presets.map((p) => (
@@ -48,7 +48,7 @@ export function PresetsBar({ params, apply }: Props) {
             setSelected(name.trim())
           }
         }}
-        className="rounded-card border border-edge bg-white px-2.5 py-1.5 text-sm text-ink hover:border-accent/50"
+        className="rounded-card border border-edge bg-surface px-2.5 py-1.5 text-sm text-ink hover:border-accent/50"
       >
         Save
       </button>
@@ -60,7 +60,7 @@ export function PresetsBar({ params, apply }: Props) {
             remove(current.name)
             setSelected('')
           }}
-          className="rounded-card border border-edge bg-white px-2.5 py-1.5 text-sm text-ink hover:border-red-400"
+          className="rounded-card border border-edge bg-surface px-2.5 py-1.5 text-sm text-ink hover:border-red-500"
         >
           ✕
         </button>
