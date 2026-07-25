@@ -53,6 +53,98 @@ export function buildSat(luma: Uint8Array, width: number, height: number, lut: U
   return sat
 }
 
+/** Per-channel summed-area tables for the color source. */
+export interface ColorTables {
+  r: Uint32Array
+  g: Uint32Array
+  b: Uint32Array
+  width: number
+  height: number
+}
+
+/**
+ * Three summed-area tables over LUT-adjusted R, G and B, laid out exactly like
+ * `buildSat`. The tone LUT is applied per channel — the same thing Photoshop's
+ * Levels/Curves does on the RGB composite — so tone controls visibly move dot
+ * color, not just dot size.
+ *
+ * Uint32 rather than Float64: the largest cumulative sum is 255·npx, so any
+ * source up to 16.8 MP stays exact and well under 2^32, at half the memory.
+ * (Typed-array reads widen to Number before the four-corner subtraction in
+ * `sampleBoxRgb`, so the negative intermediates never wrap.)
+ */
+export function buildColorSat(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  lut: Uint8Array,
+): ColorTables {
+  const stride = width + 1
+  const size = stride * (height + 1)
+  const r = new Uint32Array(size)
+  const g = new Uint32Array(size)
+  const b = new Uint32Array(size)
+  for (let y = 0; y < height; y++) {
+    let rowR = 0
+    let rowG = 0
+    let rowB = 0
+    const src = y * width * 4
+    const dst = (y + 1) * stride
+    const prev = y * stride
+    for (let x = 0; x < width; x++) {
+      const i = src + x * 4
+      rowR += lut[rgba[i]]
+      rowG += lut[rgba[i + 1]]
+      rowB += lut[rgba[i + 2]]
+      const o = dst + x + 1
+      const pv = prev + x + 1
+      r[o] = rowR + r[pv]
+      g[o] = rowG + g[pv]
+      b[o] = rowB + b[pv]
+    }
+  }
+  return { r, g, b, width, height }
+}
+
+/**
+ * Average adjusted R, G, B (0–255) over the same box `sampleBox` measures,
+ * written into `out[o..o+2]`. Boxes entirely outside the image read as white,
+ * matching `sampleBox`'s 255 (paper).
+ *
+ * Kept separate from `sampleBox` rather than widening its signature: that would
+ * make the hottest call site in the renderer polymorphic on typed-array shape
+ * for the benefit of a path it never takes. Sharing the bounds math here also
+ * clamps the box once instead of three times.
+ */
+export function sampleBoxRgb(
+  t: ColorTables,
+  cx: number,
+  cy: number,
+  half: number,
+  out: Uint8ClampedArray,
+  o: number,
+): void {
+  const x0 = Math.max(0, Math.floor(cx - half))
+  const y0 = Math.max(0, Math.floor(cy - half))
+  const x1 = Math.min(t.width, Math.ceil(cx + half))
+  const y1 = Math.min(t.height, Math.ceil(cy + half))
+  if (x1 <= x0 || y1 <= y0) {
+    out[o] = 255
+    out[o + 1] = 255
+    out[o + 2] = 255
+    return
+  }
+  const area = (x1 - x0) * (y1 - y0)
+  const stride = t.width + 1
+  const br = y1 * stride + x1
+  const tr = y0 * stride + x1
+  const bl = y1 * stride + x0
+  const tl = y0 * stride + x0
+  out[o] = Math.round((t.r[br] - t.r[tr] - t.r[bl] + t.r[tl]) / area)
+  out[o + 1] = Math.round((t.g[br] - t.g[tr] - t.g[bl] + t.g[tl]) / area)
+  out[o + 2] = Math.round((t.b[br] - t.b[tr] - t.b[bl] + t.b[tl]) / area)
+}
+
 /**
  * Average adjusted luminance (0–255) over the axis-aligned box of half-size
  * `half` centered at (cx, cy), clamped to the image. Returns 255 (paper/no ink)

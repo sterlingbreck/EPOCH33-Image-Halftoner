@@ -2,6 +2,9 @@ export type DotShape = 'circle' | 'ellipse' | 'square' | 'diamond' | 'line'
 
 export type Dpi = 150 | 300 | 600
 
+/** 'color' fills each dot with its cell's average image color; 'grayscale' uses inkColor. */
+export type ColorMode = 'color' | 'grayscale'
+
 export interface HalftoneParams {
   /** Print size in inches */
   widthIn: number
@@ -12,7 +15,8 @@ export interface HalftoneParams {
   /** Screen angle in degrees, 0–90 */
   angleDeg: number
   shape: DotShape
-  /** Ink color as #rrggbb */
+  colorMode: ColorMode
+  /** Ink color as #rrggbb — grayscale mode only; ignored when colorMode is 'color' */
   inkColor: string
   invert: boolean
   /** Cells below this coverage % render nothing (0–20) */
@@ -63,6 +67,17 @@ export interface RenderStats {
 export interface SourceImage {
   /** Grayscale luminance, one byte per pixel, working resolution */
   luma: Uint8Array
+  width: number
+  height: number
+}
+
+/**
+ * Opaque RGBA copy of the image at color-working resolution — a lower cap than
+ * `SourceImage`, since per-cell color averages are far lower-frequency than the
+ * luma detail that drives dot size. Already composited over white.
+ */
+export interface ColorSource {
+  rgba: Uint8ClampedArray
   width: number
   height: number
 }

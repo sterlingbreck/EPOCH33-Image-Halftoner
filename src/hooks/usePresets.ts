@@ -13,8 +13,9 @@ const STORAGE_KEY = 'halftoner.presets'
 export const BUILT_IN_PRESETS: Preset[] = [
   { name: 'DTF default', params: { ...DEFAULT_PARAMS }, builtIn: true },
   {
+    // A screen-print positive is single-ink by definition.
     name: 'Screen-print 45 LPI',
-    params: { ...DEFAULT_PARAMS, angleDeg: 22.5, antiAlias: false, mirror: false },
+    params: { ...DEFAULT_PARAMS, colorMode: 'grayscale', angleDeg: 22.5, antiAlias: false, mirror: false },
     builtIn: true,
   },
   {
@@ -29,7 +30,17 @@ function loadStored(): Preset[] {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw) as Preset[]
-    return parsed.map((p) => ({ name: String(p.name), params: clampParams({ ...DEFAULT_PARAMS, ...p.params }) }))
+    return parsed.map((p) => ({
+      name: String(p.name),
+      // A preset saved before color mode existed was single-ink when it was
+      // saved, and inheriting the new color default would silently change
+      // someone's deliberately-tuned setup.
+      params: clampParams({
+        ...DEFAULT_PARAMS,
+        ...(p.params && 'colorMode' in p.params ? null : { colorMode: 'grayscale' as const }),
+        ...p.params,
+      }),
+    }))
   } catch {
     return []
   }

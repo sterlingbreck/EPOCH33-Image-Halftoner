@@ -119,6 +119,7 @@ export function ExportPanel({ api, params, image, update, backdrop, setBackdrop 
         {error && <p className="text-xs text-red-600">{error}</p>}
         <p className="text-[11px] text-ink/50">
           PNG exports at {params.dpi} DPI with a transparent background.
+          {params.colorMode === 'color' && ' Color mode writes a single composite — not separations.'}
         </p>
       </div>
     </Group>
