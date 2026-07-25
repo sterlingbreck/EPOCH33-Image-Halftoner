@@ -31,14 +31,11 @@ export default function App() {
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center justify-between border-b border-edge px-6 py-3">
-        <h1 className="text-lg font-bold tracking-tight text-heading">
-          Halftoner
-          <span className="ml-2 bg-linear-to-r from-accent to-gold bg-clip-text font-extrabold text-transparent">
-            v2
-          </span>
+        <h1 className="font-serif text-2xl leading-none tracking-tight text-heading">
+          Halftoner<span className="ml-1.5 text-accent">v2</span>
         </h1>
-        <p className="hidden text-xs text-ink/60 sm:block">
-          All processing happens in your browser — images never leave your device.
+        <p className="hidden text-[11px] tracking-[0.15em] text-muted uppercase sm:block">
+          All processing happens in your browser
         </p>
       </header>
 

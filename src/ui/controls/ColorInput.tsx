@@ -15,7 +15,7 @@ export function ColorInput({ label, value, onChange }: ColorInputProps) {
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-label={label}
-          className="size-7 cursor-pointer rounded-card border border-edge bg-white p-0.5"
+          className="size-7 cursor-pointer rounded-card border border-edge bg-surface-2 p-0.5"
         />
       </span>
     </label>

@@ -26,7 +26,10 @@ npm run deploy    # build + wrangler pages deploy dist
 - `src/worker/` — module worker running all rendering; the client coalesces
   preview requests and supports cancellable, progress-reporting exports.
 - `src/ui/` + `src/hooks/` — React 19 UI. Single params object, URL-hash
-  bookmarkable state, localStorage presets.
+  bookmarkable state, localStorage presets. Dark-only theme; all tokens live in
+  the `@theme` block of `src/index.css` (Tailwind v4, no config file). DM Sans
+  and Instrument Serif are self-hosted via `@fontsource`, so the page makes no
+  third-party requests and still renders offline.
 
 Key behaviors:
 - Print-native units: inches × DPI (150/300/600), LPI 20–85, screen angle 0–90°.
@@ -37,6 +40,11 @@ Key behaviors:
 - Anti-aliasing **on** by default (DTF); off → strict 0/255 alpha for
   screen-print positives (per-dot colors survive the alpha cut). Mirror toggle
   for DTF film.
+- Preview zoom has three levels, all derived from one number (`viewScale`, CSS px
+  per output px, in `src/engine/viewport.ts`): **fit**, **mag** — click the
+  artwork to magnify 2× centred on that point, click again to return — and
+  **actual**, true 1:1 behind the 100% button. Drags are told apart from clicks
+  by a 4px slop threshold, because pointer capture makes every pan end in a click.
 - Exports ≤32 MP use a single canvas + pHYs splice; larger (600 DPI) stream
   through a banded custom PNG encoder so a 9600×12000 export never holds the
   full canvas in memory.

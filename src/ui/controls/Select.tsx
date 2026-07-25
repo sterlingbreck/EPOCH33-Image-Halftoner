@@ -18,7 +18,7 @@ export function Select<T extends string | number>({ label, value, options, hint,
           const match = options.find((o) => String(o.value) === raw)!
           onChange(match.value)
         }}
-        className="w-full rounded-card border border-edge bg-white px-2 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
+        className="w-full rounded-card border border-edge bg-surface-2 px-2 py-1.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
       >
         {options.map((o) => (
           <option key={String(o.value)} value={String(o.value)}>

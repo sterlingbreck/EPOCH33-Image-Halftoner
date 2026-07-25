@@ -21,7 +21,7 @@ export function NumberField({ label, value, min, max, step = 0.1, onChange }: Nu
           const n = Number(e.target.value)
           if (Number.isFinite(n)) onChange(n)
         }}
-        className="w-full rounded-card border border-edge bg-white px-2 py-1.5 text-sm text-ink tabular-nums focus-visible:outline-2 focus-visible:outline-accent"
+        className="w-full rounded-card border border-edge bg-surface-2 px-2 py-1.5 text-sm text-ink tabular-nums focus-visible:outline-2 focus-visible:outline-accent"
       />
     </label>
   )
